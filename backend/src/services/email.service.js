@@ -7,6 +7,11 @@ class EmailService {
   constructor() {
     this.apiInstance = new brevo.TransactionalEmailsApi();
     if (config.BREVO_API_KEY && config.BREVO_API_KEY !== 'your-brevo-api-key') {
+      if (config.BREVO_API_KEY.startsWith('xsmtpsib-')) {
+        logger.error(
+          'BREVO_API_KEY starts with "xsmtpsib-" (SMTP key). The Brevo REST API requires an API v3 key starting with "xkeysib-".'
+        );
+      }
       this.apiInstance.setApiKey(
         brevo.TransactionalEmailsApiApiKeys.apiKey,
         config.BREVO_API_KEY
@@ -38,7 +43,8 @@ class EmailService {
         name: config.BREVO_SENDER_NAME,
         email: config.BREVO_SENDER_EMAIL,
       };
-      sendSmtpEmail.to = [{ email: to, name }];
+      const recipientName = name?.trim() || to.split('@')[0];
+      sendSmtpEmail.to = [{ email: to, name: recipientName }];
 
       const response = await this.apiInstance.sendTransacEmail(sendSmtpEmail);
       const messageId = response?.body?.messageId || response?.messageId || `brevo-${Date.now()}`;

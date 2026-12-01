@@ -20,11 +20,12 @@ const ipAndEmailKey = (req) => {
 };
 
 /**
- * Default global rate limiter — 100 requests per 15 minutes per IP.
+ * Default global rate limiter — 1000 req / 15 min in development (for React StrictMode + SPA testing),
+ * 300 req / 15 min in production.
  */
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: process.env.NODE_ENV === 'production' ? 300 : 1000,
   standardHeaders: true,
   legacyHeaders: false,
   skip: skipInTest,
