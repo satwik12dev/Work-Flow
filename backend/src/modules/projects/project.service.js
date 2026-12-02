@@ -353,8 +353,11 @@ class ProjectService {
       organizationId,
       type: NOTIFICATION_TYPE.PROJECT_MEMBER_ADDED,
       title: 'Added to Project',
-      message: `You have been added to project "${project.name}".`,
+      message: `You have been added to project "${project.name}" as ${member.role}.`,
       metadata: { projectId: project._id, role: member.role },
+      sendEmail: true,
+      badgeText: 'PROJECT ADDED',
+      actionPath: '/projects',
     });
 
     logger.info(`User ${userId} added to project ${projectId}`);
@@ -397,6 +400,9 @@ class ProjectService {
       title: 'Removed from Project',
       message: `You have been removed from project "${project.name}".`,
       metadata: { projectId: project._id },
+      sendEmail: true,
+      badgeText: 'PROJECT REMOVED',
+      actionPath: '/projects',
     });
 
     logger.info(`User ${targetUserId} removed from project ${projectId}`);
@@ -428,6 +434,18 @@ class ProjectService {
       { $set: { role: 'MANAGER' }, $setOnInsert: { organizationId, addedAt: new Date() } },
       { upsert: true }
     );
+
+    await notificationService.createAndEmit({
+      recipientId: newManagerId,
+      organizationId,
+      type: NOTIFICATION_TYPE.ROLE_CHANGED,
+      title: 'Assigned as Project Manager',
+      message: `You have been assigned as the manager of project "${project.name}".`,
+      metadata: { projectId: project._id },
+      sendEmail: true,
+      badgeText: 'PROJECT MANAGER',
+      actionPath: '/projects',
+    });
 
     logger.info(`Project ${projectId} manager reassigned to ${newManagerId}`);
     return project;

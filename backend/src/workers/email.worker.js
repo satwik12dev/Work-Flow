@@ -1,6 +1,7 @@
 
 import 'dotenv/config';
 
+import { pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
 import { Worker } from 'bullmq';
 
@@ -102,6 +103,17 @@ export const processEmailJob = async (job) => {
           projectName: payload.projectName,
           dueDate: payload.dueDate,
           taskId: payload.taskId,
+        });
+        break;
+
+      case 'GENERIC_NOTIFICATION':
+        result = await emailService.sendWorkspaceNotificationEmail({
+          to: recipientEmail,
+          recipientName,
+          title: payload.title,
+          message: payload.message,
+          badgeText: payload.badgeText,
+          actionUrl: payload.actionUrl,
         });
         break;
 
@@ -236,5 +248,7 @@ const bootstrap = async () => {
   }
 };
 
-// Start worker.
-bootstrap();
+// Start worker only when executed directly (not when imported by workers/index.js or tests).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  bootstrap();
+}

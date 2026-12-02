@@ -214,12 +214,12 @@ export const DashboardPage = () => {
             ) : (
               <div className="divide-y divide-slate-100">
                 {managerStats.teamWorkload.map((w) => (
-                  <div key={w.userId} className="py-3 flex items-center justify-between gap-3">
+                  <div key={w.userId} className="py-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 truncate">{w.name}</p>
                       <p className="text-xs text-slate-500 truncate">{w.email}</p>
                     </div>
-                    <div className="flex items-center gap-3 text-xs font-semibold shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold shrink-0">
                       <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
                         {w.totalAssigned} tasks
                       </span>

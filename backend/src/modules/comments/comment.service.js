@@ -6,6 +6,7 @@ import { ActivityLog } from '../../models/activityLog.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { getPaginationParams, createPaginationResponse } from '../../utils/pagination.js';
 import { ROLES } from '../../constants/roles.js';
+import { TASK_STATUS } from '../../constants/taskStatus.js';
 import { notificationService } from '../notifications/notification.service.js';
 import { NOTIFICATION_TYPE } from '../../constants/notificationTypes.js';
 
@@ -56,6 +57,10 @@ class CommentService {
   async addComment(organizationId, taskId, content, user, userRole) {
     const { task } = await this._verifyTaskAccess(organizationId, taskId, user._id, userRole);
 
+    if (task.status === TASK_STATUS.DONE) {
+      throw ApiError.badRequest('Comments cannot be added once a task is marked DONE.');
+    }
+
     const comment = await TaskComment.create({
       taskId: task._id,
       organizationId,
@@ -79,8 +84,11 @@ class CommentService {
         organizationId,
         type: NOTIFICATION_TYPE.TASK_COMMENT,
         title: 'New Comment on Task',
-        message: `${user.name} commented on "${task.title}".`,
+        message: `${user.name} commented on "${task.title}": "${content.slice(0, 120)}"`,
         metadata: { taskId: task._id, commentId: comment._id, projectId: task.projectId },
+        sendEmail: true,
+        badgeText: 'NEW COMMENT',
+        actionPath: '/tasks',
       });
     }
 

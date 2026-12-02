@@ -370,8 +370,23 @@ class OrganizationService {
       throw ApiError.badRequest('Cannot change the role of the organization owner.');
     }
 
+    const previousRole = member.role;
     member.role = newRole;
     await member.save();
+
+    if (previousRole !== newRole) {
+      await notificationService.createAndEmit({
+        recipientId: member.userId,
+        organizationId,
+        type: NOTIFICATION_TYPE.ROLE_CHANGED,
+        title: 'Role Updated',
+        message: `Your role in "${org.name}" was updated from ${previousRole} to ${newRole}.`,
+        metadata: { organizationId, from: previousRole, to: newRole },
+        sendEmail: true,
+        badgeText: 'ROLE UPDATED',
+        actionPath: '/organizations',
+      });
+    }
 
     logger.info(`Member ${memberId} role changed to ${newRole} by ${requestingUserId}`);
     return member;
@@ -396,6 +411,16 @@ class OrganizationService {
     }
 
     await OrganizationMember.deleteOne({ _id: memberId });
+
+    await notificationService.queueNotificationEmail({
+      recipientId: member.userId,
+      organizationId,
+      title: 'Removed from Organization',
+      message: `You have been removed from "${org.name}".`,
+      badgeText: 'ORG REMOVED',
+      actionPath: '/organizations',
+    });
+
     logger.info(`Member ${memberId} removed from organization ${organizationId} by ${requestingUserId}`);
 
     return { message: 'Member removed successfully.' };
@@ -446,6 +471,9 @@ class OrganizationService {
       title: 'Added to Organization',
       message: `${requestingUser.name} added you to "${org.name}" as ${member.role}.`,
       metadata: { organizationId, role: member.role },
+      sendEmail: true,
+      badgeText: 'ORG MEMBER ADDED',
+      actionPath: '/organizations',
     });
 
     await member.populate('userId', 'name email');

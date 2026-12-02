@@ -1,14 +1,30 @@
+import { v4 as uuidv4 } from 'uuid';
 import { Notification } from './notification.model.js';
+import { User } from '../users/user.model.js';
+import { EmailOutbox } from '../../models/emailOutbox.model.js';
+import { enqueueEmailJob } from '../../queues/email.queue.js';
 import { emitNotificationToUser } from '../../sockets/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { getPaginationParams, createPaginationResponse } from '../../utils/pagination.js';
+import { config } from '../../config/index.js';
 import { logger } from '../../config/logger.js';
 
 class NotificationService {
   /**
-   * Create a persistent in-app notification and emit it over Socket.IO.
+   * Create a persistent in-app notification, emit it over Socket.IO,
+   * and optionally dispatch an async Brevo email via EmailOutbox + BullMQ.
    */
-  async createAndEmit({ recipientId, organizationId, type, title, message, metadata = {} }) {
+  async createAndEmit({
+    recipientId,
+    organizationId,
+    type,
+    title,
+    message,
+    metadata = {},
+    sendEmail = false,
+    badgeText = '',
+    actionPath = '/notifications',
+  }) {
     if (!recipientId || !organizationId) return null;
 
     try {
@@ -22,9 +38,60 @@ class NotificationService {
       });
 
       emitNotificationToUser(organizationId, recipientId, notification.toObject());
+
+      if (sendEmail) {
+        await this.queueNotificationEmail({
+          recipientId,
+          organizationId,
+          title,
+          message,
+          badgeText: badgeText || type.replace(/_/g, ' '),
+          actionPath,
+        });
+      }
+
       return notification;
     } catch (error) {
       logger.error(`Failed to create/emit notification [${type}]: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * Queue a workspace notification email via EmailOutbox + BullMQ.
+   */
+  async queueNotificationEmail({
+    recipientId,
+    organizationId,
+    title,
+    message,
+    badgeText = 'UPDATE',
+    actionPath = '/dashboard',
+  }) {
+    try {
+      const user = await User.findById(recipientId).select('name email').lean();
+      if (!user?.email) return null;
+
+      const outboxEvent = await EmailOutbox.create({
+        eventId: uuidv4(),
+        organizationId: organizationId || null,
+        eventType: 'GENERIC_NOTIFICATION',
+        recipientEmail: user.email,
+        recipientName: user.name || '',
+        subject: `[WorkFlowX] ${title}`,
+        payload: {
+          title,
+          message,
+          badgeText,
+          actionUrl: `${config.CLIENT_URL}${actionPath}`,
+        },
+        status: 'QUEUED',
+      });
+
+      await enqueueEmailJob(outboxEvent);
+      return outboxEvent;
+    } catch (error) {
+      logger.error(`Failed to queue notification email for ${recipientId}: ${error.message}`);
       return null;
     }
   }

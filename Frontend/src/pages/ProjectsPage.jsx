@@ -309,7 +309,7 @@ export const ProjectsPage = () => {
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-[#0B1F3A]"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <SelectField
               label="Priority"
               value={form.priority}
@@ -329,7 +329,7 @@ export const ProjectsPage = () => {
               <option value="ACTIVE">ACTIVE</option>
             </SelectField>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <SelectField
               label="Project Manager"
               value={form.managerId}
@@ -412,7 +412,7 @@ export const ProjectsPage = () => {
 
             {/* Add Member */}
             {canManage && (
-              <form onSubmit={handleAddMember} className="flex flex-col sm:flex-row items-end gap-2">
+              <form onSubmit={handleAddMember} className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
                 <SelectField
                   label="Add Organization Member to Project"
                   value={newMember.userId}
@@ -430,11 +430,12 @@ export const ProjectsPage = () => {
                   label="Project Role"
                   value={newMember.role}
                   onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
+                  className="sm:w-36"
                 >
                   <option value="MEMBER">MEMBER</option>
                   <option value="MANAGER">MANAGER</option>
                 </SelectField>
-                <Button type="submit">
+                <Button type="submit" className="shrink-0">
                   <UserPlus className="w-4 h-4" />
                   Add
                 </Button>
@@ -448,10 +449,10 @@ export const ProjectsPage = () => {
               </h4>
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg max-h-56 overflow-y-auto">
                 {(selectedProject.members || []).map((m) => (
-                  <div key={m.memberId} className="px-4 py-2.5 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{m.user?.name}</p>
-                      <p className="text-xs text-slate-500">{m.user?.email}</p>
+                  <div key={m.memberId} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{m.user?.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{m.user?.email}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge value={m.role} />

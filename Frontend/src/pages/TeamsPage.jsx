@@ -249,12 +249,12 @@ export const TeamsPage = () => {
         {selectedTeam && (
           <div className="space-y-6">
             {canManage && (
-              <form onSubmit={handleAddMember} className="flex items-end gap-2">
+              <form onSubmit={handleAddMember} className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
                 <SelectField
                   label="Add Organization Member"
                   value={memberUserId}
                   onChange={(e) => setMemberUserId(e.target.value)}
-                  className="flex-1"
+                  className="flex-1 min-w-0"
                 >
                   <option value="">Select user...</option>
                   {orgMembers.map((m) => (
@@ -263,7 +263,7 @@ export const TeamsPage = () => {
                     </option>
                   ))}
                 </SelectField>
-                <Button type="submit" size="md">
+                <Button type="submit" size="md" className="shrink-0">
                   <UserPlus className="w-4 h-4" />
                   Add
                 </Button>
@@ -274,12 +274,12 @@ export const TeamsPage = () => {
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                 Team Roster ({selectedTeam.members?.length || 0})
               </h4>
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg max-h-56 overflow-y-auto">
                 {(selectedTeam.members || []).map((m) => (
-                  <div key={m.memberId} className="px-4 py-2.5 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{m.user?.name}</p>
-                      <p className="text-xs text-slate-500">{m.user?.email}</p>
+                  <div key={m.memberId} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{m.user?.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{m.user?.email}</p>
                     </div>
                     {canManage && selectedTeam.managerId?._id !== m.user?._id && (
                       <button

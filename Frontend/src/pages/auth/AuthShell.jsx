@@ -1,17 +1,17 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Layers, BellRing } from 'lucide-react';
+import { ShieldCheck, Layers, BellRing, ArrowLeft } from 'lucide-react';
 
 export const AuthShell = ({ title, subtitle, children, footer }) => (
   <div className="min-h-screen bg-[#F8FAFC] flex">
     {/* Left Navy Brand Panel (Desktop) */}
     <div className="hidden lg:flex lg:w-[44%] bg-[#0B1F3A] text-white p-12 flex-col justify-between relative overflow-hidden">
       <div className="relative z-10">
-        <div className="flex items-center gap-3">
+        <Link to="/" className="inline-flex items-center gap-3 hover:opacity-90 transition-opacity">
           <div className="w-10 h-10 rounded-xl bg-white text-[#0B1F3A] flex items-center justify-center font-extrabold text-lg">
             W
           </div>
           <span className="text-2xl font-extrabold tracking-tight">WorkFlowX</span>
-        </div>
+        </Link>
 
         <div className="mt-16 max-w-md">
           <h1 className="text-3xl font-extrabold tracking-tight leading-tight">
@@ -70,11 +70,20 @@ export const AuthShell = ({ title, subtitle, children, footer }) => (
     {/* Right White Form Surface */}
     <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
       <div className="w-full max-w-md animate-page-enter">
-        <div className="lg:hidden flex items-center gap-2.5 mb-8">
-          <div className="w-9 h-9 rounded-lg bg-[#0B1F3A] text-white flex items-center justify-center font-extrabold">
-            W
-          </div>
-          <span className="text-xl font-extrabold text-[#0B1F3A]">WorkFlowX</span>
+        <div className="flex items-center justify-between mb-6">
+          <Link to="/" className="lg:hidden inline-flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-[#0B1F3A] text-white flex items-center justify-center font-extrabold">
+              W
+            </div>
+            <span className="text-xl font-extrabold text-[#0B1F3A]">WorkFlowX</span>
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0B1F3A] transition-colors ml-auto"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to home
+          </Link>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-7 sm:p-8">

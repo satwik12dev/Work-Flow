@@ -7,6 +7,8 @@ import { escapeRegex } from '../../utils/helpers.js';
 import { getPaginationParams, createPaginationResponse } from '../../utils/pagination.js';
 import { MEMBER_STATUS } from '../auth/auth.constants.js';
 import { logger } from '../../config/logger.js';
+import { notificationService } from '../notifications/notification.service.js';
+import { NOTIFICATION_TYPE } from '../../constants/notificationTypes.js';
 
 class TeamService {
   /**
@@ -245,6 +247,18 @@ class TeamService {
       organizationId,
     });
 
+    await notificationService.createAndEmit({
+      recipientId: userId,
+      organizationId,
+      type: NOTIFICATION_TYPE.PROJECT_MEMBER_ADDED,
+      title: 'Added to Team',
+      message: `You have been added to team "${team.name}".`,
+      metadata: { teamId: team._id },
+      sendEmail: true,
+      badgeText: 'TEAM ADDED',
+      actionPath: '/teams',
+    });
+
     logger.info(`User ${userId} added to team ${teamId}`);
     return member;
   }
@@ -275,6 +289,18 @@ class TeamService {
       throw ApiError.notFound('User is not a member of this team.');
     }
 
+    await notificationService.createAndEmit({
+      recipientId: userId,
+      organizationId,
+      type: NOTIFICATION_TYPE.PROJECT_MEMBER_REMOVED,
+      title: 'Removed from Team',
+      message: `You have been removed from team "${team.name}".`,
+      metadata: { teamId: team._id },
+      sendEmail: true,
+      badgeText: 'TEAM REMOVED',
+      actionPath: '/teams',
+    });
+
     logger.info(`User ${userId} removed from team ${teamId}`);
     return { message: 'Member removed from team successfully.' };
   }
@@ -304,6 +330,18 @@ class TeamService {
       { $setOnInsert: { organizationId, addedAt: new Date() } },
       { upsert: true }
     );
+
+    await notificationService.createAndEmit({
+      recipientId: managerId,
+      organizationId,
+      type: NOTIFICATION_TYPE.ROLE_CHANGED,
+      title: 'Assigned as Team Manager',
+      message: `You have been assigned as the manager of team "${team.name}".`,
+      metadata: { teamId: team._id },
+      sendEmail: true,
+      badgeText: 'TEAM MANAGER',
+      actionPath: '/teams',
+    });
 
     logger.info(`User ${managerId} assigned as manager for team ${teamId}`);
     return team;

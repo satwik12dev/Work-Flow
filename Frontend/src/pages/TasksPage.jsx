@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckSquare,
   Plus,
@@ -370,19 +371,19 @@ export const TasksPage = () => {
                     <td className="py-3.5 px-5 font-semibold text-slate-900 max-w-xs truncate">
                       {t.title}
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-medium text-slate-600">
+                    <td className="py-3.5 px-4 text-xs font-medium text-slate-600 whitespace-nowrap">
                       {t.projectId?.name || '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-700">
+                    <td className="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">
                       {t.assignedTo?.name || <span className="text-slate-400">Unassigned</span>}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <Badge value={t.status} />
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <Badge value={t.priority} />
                     </td>
-                    <td className="py-3.5 px-5 text-xs">
+                    <td className="py-3.5 px-5 text-xs whitespace-nowrap">
                       {t.dueDate ? (
                         <span
                           className={`inline-flex items-center gap-1 font-medium ${
@@ -458,7 +459,7 @@ export const TasksPage = () => {
             ))}
           </SelectField>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <SelectField
               label="Priority"
               value={form.priority}
@@ -496,38 +497,38 @@ export const TasksPage = () => {
       </Modal>
 
       {/* Right-Side Task Detail Drawer */}
-      {activeTask && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+      {activeTask && createPortal(
+        <div className="fixed inset-0 z-50 flex justify-end overflow-hidden">
           <div
-            className="fixed inset-0 bg-slate-900/35 animate-fade-in"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] animate-fade-in"
             onClick={() => setActiveTask(null)}
           />
-          <div className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col animate-drawer-in">
+          <div className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col animate-drawer-in overflow-hidden">
             {/* Drawer Header */}
-            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1.5">
+            <div className="shrink-0 px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <Badge value={activeTask.status} />
                   <Badge value={activeTask.priority} />
-                  <span className="text-xs font-medium text-slate-500">
+                  <span className="text-xs font-medium text-slate-500 truncate">
                     {activeTask.projectId?.name}
                   </span>
                 </div>
-                <h2 className="text-lg font-extrabold text-slate-900 leading-snug">
+                <h2 className="text-lg font-extrabold text-slate-900 leading-snug break-words">
                   {activeTask.title}
                 </h2>
               </div>
               <button
                 onClick={() => setActiveTask(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">
+            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
+              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap break-words">
                 {activeTask.description || 'No description provided.'}
               </p>
 
@@ -659,23 +660,29 @@ export const TasksPage = () => {
                           )}
                         </div>
                       </div>
-                      <p className="text-slate-700 text-xs leading-relaxed">{c.content}</p>
+                      <p className="text-slate-700 text-xs leading-relaxed break-words">{c.content}</p>
                     </div>
                   ))}
                 </div>
 
-                <form onSubmit={handleAddComment} className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Write a comment..."
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-[#0B1F3A]"
-                  />
-                  <Button type="submit" size="md">
-                    <Send className="w-4 h-4" />
-                  </Button>
-                </form>
+                {activeTask.status === 'DONE' ? (
+                  <p className="text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+                    Comments are closed because this task is marked DONE.
+                  </p>
+                ) : (
+                  <form onSubmit={handleAddComment} className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Write a comment..."
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-[#0B1F3A]"
+                    />
+                    <Button type="submit" size="md">
+                      <Send className="w-4 h-4" />
+                    </Button>
+                  </form>
+                )}
               </div>
             </div>
 
@@ -693,7 +700,8 @@ export const TasksPage = () => {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

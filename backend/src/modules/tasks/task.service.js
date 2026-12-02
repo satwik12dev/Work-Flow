@@ -377,6 +377,9 @@ class TaskService {
           title: 'Task Deadline Updated',
           message: `The deadline for "${task.title}" was updated by ${actorUser.name}.`,
           metadata: { taskId: task._id, projectId: task.projectId, dueDate: task.dueDate },
+          sendEmail: true,
+          badgeText: 'DEADLINE UPDATED',
+          actionPath: '/tasks',
         });
       }
     }
@@ -431,6 +434,36 @@ class TaskService {
       entityId: task._id,
       changes: { from: currentStatus, to: newStatus },
     });
+
+    // Notify assignee (if updated by someone else) or project manager (if updated by assignee)
+    if (task.assignedTo && task.assignedTo.toString() !== actorUser._id.toString()) {
+      await notificationService.createAndEmit({
+        recipientId: task.assignedTo,
+        organizationId,
+        type: NOTIFICATION_TYPE.TASK_STATUS_CHANGED,
+        title: `Task Status Updated: ${newStatus.replace('_', ' ')}`,
+        message: `${actorUser.name} moved your task "${task.title}" from ${currentStatus} to ${newStatus}.`,
+        metadata: { taskId: task._id, projectId: task.projectId, from: currentStatus, to: newStatus },
+        sendEmail: true,
+        badgeText: newStatus,
+        actionPath: '/tasks',
+      });
+    } else {
+      const project = await Project.findById(task.projectId).select('managerId name');
+      if (project?.managerId && project.managerId.toString() !== actorUser._id.toString()) {
+        await notificationService.createAndEmit({
+          recipientId: project.managerId,
+          organizationId,
+          type: NOTIFICATION_TYPE.TASK_STATUS_CHANGED,
+          title: `Task Status Updated: ${newStatus.replace('_', ' ')}`,
+          message: `${actorUser.name} moved task "${task.title}" from ${currentStatus} to ${newStatus}.`,
+          metadata: { taskId: task._id, projectId: task.projectId, from: currentStatus, to: newStatus },
+          sendEmail: true,
+          badgeText: newStatus,
+          actionPath: '/tasks',
+        });
+      }
+    }
 
     logger.info(`Task ${taskId} status changed: ${currentStatus} -> ${newStatus}`);
     return task;

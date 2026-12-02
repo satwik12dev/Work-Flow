@@ -216,6 +216,33 @@ class EmailService {
       htmlContent,
     });
   }
+
+  /**
+   * Send generic workspace notification email (added/removed/role updated/status/comment).
+   */
+  async sendWorkspaceNotificationEmail({
+    to,
+    recipientName,
+    title,
+    message,
+    badgeText = 'NOTIFICATION',
+    actionUrl = config.CLIENT_URL,
+  }) {
+    const htmlContent = await templateService.render('workspaceNotification.html', {
+      recipientName: recipientName || to.split('@')[0],
+      title,
+      message,
+      badgeText,
+      actionUrl,
+    });
+
+    return this.sendEmail({
+      to,
+      name: recipientName,
+      subject: `[WorkFlowX] ${title}`,
+      htmlContent,
+    });
+  }
 }
 
 export const emailService = new EmailService();
